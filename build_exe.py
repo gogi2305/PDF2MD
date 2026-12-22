@@ -38,6 +38,12 @@ ARGS = [
     # Тяжёлое и ненужное в рантайме
     "--exclude-module", "pytest",
     "--exclude-module", "matplotlib",
+    # Попадали в сборку только через необязательные/служебные модули зависимостей
+    # (pymupdf/layout/presidio, onnxruntime/transformers, тесты shapely) и раздували
+    # .exe с ~150 до ~310 МБ; программе не нужны. pandas не исключаем: им MarkItDown читает Excel.
+    "--exclude-module", "sklearn",
+    "--exclude-module", "scipy",
+    "--exclude-module", "onnxruntime.transformers",
 ]
 
 

@@ -39,7 +39,8 @@ and run it. Results are saved to an `output` folder next to the `.exe` (or to
 `Documents\PDF2MD` if that folder is not writable). For RAR/7z archives, also install
 [7-Zip](https://www.7-zip.org).
 
-The first launch takes a few seconds: the program unpacks itself to a temporary folder.
+Startup takes up to half a minute: the program (~270 MB, with the offline OCR models inside)
+unpacks itself to a temporary folder on every launch.
 The `.exe` is not code-signed, so Windows SmartScreen may show *"Windows protected your PC"* —
 click **More info → Run anyway**.
 
