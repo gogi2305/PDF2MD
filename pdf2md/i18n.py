@@ -6,12 +6,16 @@ SERVICE_LABELS_I18N = {
         "gemini": "Google Gemini (бесплатно, ~1500 запросов/день)",
         "mistral": "Mistral OCR (бесплатно с лимитами)",
         "glm": "GLM-OCR (Z.ai, SOTA, ~$0.03/млн токенов)",
+        "local_rapid": "Локально: RapidOCR (без интернета и ключа, ~20–40 с/стр)",
+        "local_windows": "Локально: Windows OCR (без интернета, быстро, слабее)",
     },
     "en": {
         "llamaparse": "LlamaParse (10k pages/mo free)",
         "gemini": "Google Gemini (free, ~1500 req/day)",
         "mistral": "Mistral OCR (free with limits)",
         "glm": "GLM-OCR (Z.ai, SOTA, ~$0.03/M tokens)",
+        "local_rapid": "Local: RapidOCR (offline, no key, ~20–40 s/page)",
+        "local_windows": "Local: Windows OCR (offline, fast, less accurate)",
     },
 }
 # backward-compat alias (default RU)
@@ -50,6 +54,7 @@ UI = {
         "service": "Сервис:",
         "api_key": "API ключ:",
         "api_key_for": "API ключ для {svc}:",
+        "api_key_local": "Ключ не нужен — распознавание на этом компьютере, без интернета",
         "show": "показать",
         "get_key": "Получить ключ",
         "paste": "Вставить",
@@ -125,6 +130,7 @@ UI = {
         "service": "Service:",
         "api_key": "API key:",
         "api_key_for": "API key for {svc}:",
+        "api_key_local": "No key needed — recognition runs on this computer, offline",
         "show": "show",
         "get_key": "Get key",
         "paste": "Paste",

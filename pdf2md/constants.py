@@ -49,7 +49,15 @@ MARKITDOWN_EXTENSIONS = {
     ".epub", ".msg",
 }
 
-SERVICES = ["llamaparse", "gemini", "mistral", "glm"]
+SERVICES = ["llamaparse", "gemini", "mistral", "glm", "local_rapid", "local_windows"]
+
+# Распознают на этом компьютере (local_ocr.py): ни ключа, ни интернета не нужно.
+LOCAL_SERVICES = ("local_rapid", "local_windows")
+
+
+def service_needs_key(service: str) -> bool:
+    return service not in LOCAL_SERVICES
+
 
 SERVICE_KEY_URLS = {
     "llamaparse": "https://cloud.llamaindex.ai",

@@ -11,7 +11,8 @@ from tkinter import ttk, filedialog, messagebox, scrolledtext
 from .answerers import OllamaAnswerer
 from .config_store import load_config, save_config
 from .constants import (ANSWER_PROVIDERS, ARCHIVE_EXTENSIONS, DEFAULT_DOC_LANGUAGE, DOC_LANGUAGES, IMAGE_EXTENSIONS,
-                        INDEX_VEC_FILE, MARKITDOWN_EXTENSIONS, SERVICES, SERVICE_KEY_URLS, TIFF_EXTENSIONS)
+                        INDEX_VEC_FILE, MARKITDOWN_EXTENSIONS, SERVICES, SERVICE_KEY_URLS, TIFF_EXTENSIONS,
+                        service_needs_key)
 from .i18n import ANSWER_LABELS_I18N, SERVICE_LABELS_I18N, UI
 from .messages import set_language, tr
 from .workers import ConvertWorker, IndexWorker, SearchWorker
@@ -212,10 +213,14 @@ class App:
         self.api_entry.pack(side="left", padx=6)
         self._add_paste_menu(self.api_entry)
         self.show_key_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(api_row, text=self.t("show"), variable=self.show_key_var,
-                        command=lambda: self.api_entry.config(show="" if self.show_key_var.get() else "*")).pack(side="left")
-        ttk.Button(api_row, text=self.t("get_key"), command=self._c_open_key_page).pack(side="right")
-        ttk.Button(api_row, text=self.t("paste"), command=lambda: self._paste_to(self.api_entry)).pack(side="right", padx=4)
+        self.show_key_chk = ttk.Checkbutton(
+            api_row, text=self.t("show"), variable=self.show_key_var,
+            command=lambda: self.api_entry.config(show="" if self.show_key_var.get() else "*"))
+        self.show_key_chk.pack(side="left")
+        self.get_key_btn = ttk.Button(api_row, text=self.t("get_key"), command=self._c_open_key_page)
+        self.get_key_btn.pack(side="right")
+        self.paste_key_btn = ttk.Button(api_row, text=self.t("paste"), command=lambda: self._paste_to(self.api_entry))
+        self.paste_key_btn.pack(side="right", padx=4)
 
         self._update_api_field()
         self.api_var.trace_add("write", self._on_api_change)
@@ -305,15 +310,21 @@ class App:
 
     def _update_api_field(self):
         svc = self._current_service()
+        needs_key = service_needs_key(svc)
         self._suspend_trace = True
-        try: self.api_var.set(self.api_keys.get(svc, ""))
+        try: self.api_var.set(self.api_keys.get(svc, "") if needs_key else "")
         finally: self._suspend_trace = False
-        self.api_label.config(text=self.t("api_key_for", svc=svc))
+        # Локальному OCR ключ не нужен: поле и кнопки ключа неактивны
+        state = "normal" if needs_key else "disabled"
+        for w in (self.api_entry, self.show_key_chk, self.get_key_btn, self.paste_key_btn):
+            w.config(state=state)
+        self.api_label.config(text=self.t("api_key_for", svc=svc) if needs_key else self.t("api_key_local"))
 
     def _on_api_change(self, *args):
         if self._suspend_trace: return
         svc = self._current_service()
-        self.api_keys[svc] = self.api_var.get().strip()
+        if service_needs_key(svc):
+            self.api_keys[svc] = self.api_var.get().strip()
 
     def _c_add_folder(self):
         p = filedialog.askdirectory(title=self.t("pick_folder"))
@@ -392,10 +403,13 @@ class App:
             self._log(self.c_log, tr("gui_missing_paths", n=len(inputs) - len(existing)))
         if not od:
             messagebox.showerror("PDF2MD", self.t("err_no_output")); return
-        if not key:
-            url = SERVICE_KEY_URLS.get(svc, "")
-            messagebox.showerror("PDF2MD", self.t("err_api_key", svc=svc, url=url)); return
-        self.api_keys[svc] = key
+        if service_needs_key(svc):
+            if not key:
+                url = SERVICE_KEY_URLS.get(svc, "")
+                messagebox.showerror("PDF2MD", self.t("err_api_key", svc=svc, url=url)); return
+            self.api_keys[svc] = key
+        else:
+            key = ""
         # Второй движок для сверки (часть B) — опционально
         cc_idx = self.crosscheck_combo.current()
         cc_service = SERVICES[cc_idx - 1] if cc_idx > 0 else ""
@@ -404,7 +418,7 @@ class App:
             if cc_service == svc:
                 messagebox.showerror("PDF2MD", self.t("err_crosscheck_same")); return
             cc_key = self.api_keys.get(cc_service, "").strip()
-            if not cc_key:
+            if not cc_key and service_needs_key(cc_service):
                 messagebox.showerror(
                     "PDF2MD",
                     self.t("err_crosscheck_key", svc=self._service_labels()[cc_service]))

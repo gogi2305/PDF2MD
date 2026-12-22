@@ -16,10 +16,14 @@ as you like. PDF2MD recognizes everything and the report shows where text may ha
 been lost: missing or empty pages, garbage instead of text, disagreement between two
 OCR engines.
 
+Scans can also be recognized **offline** — on your own computer, with no API keys:
+documents never leave the machine.
+
 ## What it does
 
 1. **Converts to Markdown** — in bulk, from folders and ZIP/RAR/7z archives
-   - Scanned PDFs, TIFF scans and photos (JPG/PNG/WEBP) — via OCR: LlamaParse, Google Gemini, Mistral OCR or GLM-OCR
+   - Scanned PDFs, TIFF scans and photos (JPG/PNG/WEBP) — via OCR: LlamaParse, Google Gemini, Mistral OCR or GLM-OCR,
+     or offline: RapidOCR / the built-in Windows OCR
    - Digital PDFs — straight from the text layer (no OCR, no quota)
    - Word / Excel / PowerPoint / HTML / CSV / JSON / EPUB / Outlook `.msg` — via MarkItDown (no OCR)
 2. **Checks the result** — a report of suspicious documents and a page-count check for every PDF
@@ -67,15 +71,30 @@ Linux, `brew install python-tk` on macOS. To diagnose the environment, run
   recursively, archives are unpacked together with nested ones, junk (`__MACOSX`,
   `Thumbs.db`, `~$` temp files) is skipped, and files with the same name from different
   places are both kept. A broken or password-protected archive does not stop the batch.
-- Pick a service — LlamaParse / Gemini / Mistral / GLM — and paste its API key once (it is saved)
-- **Document language** — used by LlamaParse only (default: Russian); the other services
-  detect the language themselves. Independent of the interface language.
+- Pick a service — LlamaParse / Gemini / Mistral / GLM, or a local one (see below) — and,
+  for cloud services, paste its API key once (it is saved)
+- **Document language** — used by LlamaParse and the local engines (default: Russian); the
+  other services detect the language themselves. Independent of the interface language.
 - Digital PDFs are read from the text layer; scans, TIFF and images go through OCR (cached);
   TIFF is converted to PDF first
 - Photos are prepared before OCR: auto-rotation, resizing, contrast
-- Optional: **cross-check** disputed documents with a second OCR engine (needs that service's key)
+- Optional: **cross-check** disputed documents with a second OCR engine (a cloud one needs its
+  key; a local one is free)
 - **START** → Markdown in `output/markdown/`, chunks in `output/chunks/`
 - Finished files are skipped; files whose source has changed are converted again
+
+### Offline recognition (no internet, no API key)
+
+| Service | Install | Speed (laptop CPU) | Quality |
+|---|---|---|---|
+| **Local: RapidOCR** (PP-OCRv5 Cyrillic model) | installed by the launcher (`requirements-local-ocr.txt`); models (~20 MB) download on first use | ~20–40 s / page | good, also on poor copies |
+| **Local: Windows OCR** (Windows 10/11 built-in) | nothing — needs the Windows language pack for the document language | ~2–4 s / page | good on clean scans, weak on poor copies |
+
+Measured on a synthetic contract page (similarity to the original): clean scan — RapidOCR 99.3 %,
+Windows OCR 99.3 %; poor copy — RapidOCR 91.7 %, Windows OCR 56.7 %. Real scans with stamps and
+handwriting will score lower. Each page is recognized separately, so the page check is exact. The
+local engines output plain text lines — no Markdown tables or headings; Gemini/Mistral remain
+stronger on complex documents.
 
 ### Quality report — `output/report.md`
 
@@ -106,6 +125,7 @@ away (and get cross-checked if that is enabled).
 |---|---|
 | Digital PDF (text layer) | Reliable |
 | Mistral OCR | Reliable — the API returns pages as a list |
+| Local: RapidOCR / Windows OCR | Reliable — every page is recognized separately |
 | Gemini | Relies on the model following the instruction to emit markers |
 | LlamaParse, GLM-OCR | Not verified yet |
 | TIFF scans | Same as the OCR engine used (they are OCR'd as PDF) |
@@ -151,6 +171,14 @@ Only one task runs at a time: while conversion, indexing or search is in progres
 
 The Google key is sent in the `x-goog-api-key` header, never in the URL, so it does not end
 up in logs. Mistral deletes uploaded PDFs from its storage after recognition.
+
+## What's new in 1.5
+
+- **Offline recognition** — two new services, *Local: RapidOCR* and *Local: Windows OCR*: no
+  internet, no API key, documents never leave the computer (see
+  [Offline recognition](#offline-recognition-no-internet-no-api-key)). They can also serve as the
+  free second engine for the cross-check.
+- **Tests:** 71.
 
 ## What's new in 1.3
 
@@ -220,28 +248,31 @@ pdf2md/
   chunking.py           Markdown chunking (with splitting of long blocks)
   pdf_native.py         PDF text layer, PDF splitting, MarkItDown
   ocr_clients.py        LlamaParse / Gemini / Mistral / GLM clients
+  local_ocr.py          Offline OCR: RapidOCR and the built-in Windows OCR
   index.py              Embeddings + vector index (numpy)
   answerers.py          Gemini / Ollama answers from chunks
   quality.py            Quality assessment + engine cross-check
   workers.py            Convert / Index / Search workers, manifest, report
   gui.py                Tkinter interface (tabs, handlers)
-tests/                  58 pytest tests, no network or API keys needed
+tests/                  71 pytest tests, no network or API keys needed
   test_pdf2md_smoke.py    smoke tests for every module
   test_fixes.py           key in header, embeddings, language, file names, Mistral
   test_robustness.py      Gemini truncation, document updates, chunks, GUI
   test_pages.py           page markers and the report's page check
   test_archives.py        RAR/7z, nested archives, volumes, TIFF
+  test_local_ocr.py       offline OCR (two tests run the real engines, skipped if not installed)
 ```
 
 ## Building the .exe
 
 ```bash
-pip install -r requirements.txt -r requirements-optional.txt pyinstaller
+pip install -r requirements.txt -r requirements-optional.txt -r requirements-local-ocr.txt pyinstaller
 python build_exe.py
 ```
 
-The script builds `dist/PDF2MD.exe` and runs its self-test (`PDF2MD.exe --selftest report.json`),
-which fails the build if PyMuPDF, MarkItDown or Tkinter did not make it into the bundle.
+The script downloads the RapidOCR models for every document language (so the `.exe` works
+offline), builds `dist/PDF2MD.exe` and runs its self-test (`PDF2MD.exe --selftest report.json`),
+which fails the build if PyMuPDF, MarkItDown, RapidOCR or Tkinter did not make it into the bundle.
 
 ## Running the tests
 
@@ -250,7 +281,7 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
 
-The tests never call the real OCR APIs — service responses are replaced with stubs.
+The tests never call the cloud OCR APIs — service responses are replaced with stubs.
 
 ## Roadmap
 
@@ -260,6 +291,8 @@ The tests never call the real OCR APIs — service responses are replaced with s
 4. Replace the numpy index with sqlite-vec or FAISS for large collections
 5. Screenshots
 6. Optional local `marker` backend (`--disable_ocr`) for complex multi-column digital PDFs — no API key needed
+7. A local neural OCR model (e.g. Unlimited-OCR 2 via Ollama/llama.cpp once officially supported) —
+   cloud-level quality without the cloud, on a machine with a GPU
 
 ## License
 

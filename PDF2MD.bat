@@ -75,6 +75,16 @@ if errorlevel 1 (
     echo   For Word/Excel support, install Python 3.12 or 3.13 and run again.
     echo.
 )
+
+echo.
+echo Installing optional local OCR (offline recognition, no API key)...
+%PY% -m pip install -r requirements-local-ocr.txt --disable-pip-version-check
+if errorlevel 1 (
+    echo.
+    echo NOTE: local OCR (RapidOCR) was NOT installed.
+    echo   Cloud services and the built-in "Windows OCR" still work.
+    echo.
+)
 endlocal
 
 echo.

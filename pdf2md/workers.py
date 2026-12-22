@@ -11,7 +11,7 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from .answerers import GeminiAnswerer, OllamaAnswerer
 from .chunking import chunk_hash, chunk_markdown
-from .constants import DEFAULT_DOC_LANGUAGE, MANIFEST_FILE
+from .constants import DEFAULT_DOC_LANGUAGE, LOCAL_SERVICES, MANIFEST_FILE, service_needs_key
 from .messages import route_label, tr
 from .fileutils import collect_documents, file_content_hash, safe_filename, unique_name
 from .imaging import preprocess_image_for_ocr, tiff_to_pdf
@@ -113,9 +113,10 @@ class ConvertWorker(threading.Thread):
             self.error(tr("no_docs")); return
         self.log(tr("total_to_process", n=len(docs)))
         doc_lang = self.options.get("doc_language", DEFAULT_DOC_LANGUAGE)
-        # Язык влияет только на LlamaParse; для остальных держим в ключе кэша
-        # прежнее "ru", чтобы смена языка не сбрасывала их кэш и не тратила квоту.
-        cache_lang = doc_lang if self.service == "llamaparse" else DEFAULT_DOC_LANGUAGE
+        # Язык влияет на LlamaParse и на выбор модели локального OCR; для остальных
+        # держим в ключе кэша прежнее "ru", чтобы смена языка не сбрасывала их кэш.
+        lang_matters = self.service == "llamaparse" or self.service in LOCAL_SERVICES
+        cache_lang = doc_lang if lang_matters else DEFAULT_DOC_LANGUAGE
         try:
             client = make_client(self.service, self.api_key, doc_lang, self.options.get("scan_mode", True))
         except Exception as e:
@@ -191,6 +192,9 @@ class ConvertWorker(threading.Thread):
         elif self.service == "mistral" and workers > 3:
             self.log(tr("workers_reduced_mistral", n=workers))
             workers = 3
+        elif self.service in LOCAL_SERVICES and workers > 1:
+            self.log(tr("workers_reduced_local", n=workers))
+            workers = 1
         self.log(tr("launch", files=len(tasks), workers=workers))
 
         # OCR-кэш: повторная обработка того же файла не тратит квоту
@@ -332,7 +336,7 @@ class ConvertWorker(threading.Thread):
         flagged = [(s, lv, rs) for (s, r, lv, rs) in self._assessments if lv != "надёжно"]
         if not flagged:
             self.log(tr("cc_nothing")); return None
-        if not key:
+        if not key and service_needs_key(sec):
             self.log(tr("cc_no_key", svc=sec)); return None
         try:
             sec_client = make_client(sec, key, self.options.get("doc_language", DEFAULT_DOC_LANGUAGE),

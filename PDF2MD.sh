@@ -68,6 +68,12 @@ if [ ! -f "$DEPS_MARK" ] || ! "$VPY" -c "$CORE_CHECK" >/dev/null 2>&1; then
         echo "Для Word/Excel поставьте Python 3.12 или 3.13 и запустите снова."
         echo
     fi
+    echo "Ставлю локальный OCR (без интернета и ключа) — необязательно..."
+    if ! $PIP_NOPROXY "$VPY" -m pip install -r requirements-local-ocr.txt --disable-pip-version-check; then
+        echo
+        echo "ПРИМЕЧАНИЕ: локальный OCR (RapidOCR) не установился. Облачные сервисы работают."
+        echo
+    fi
     touch "$DEPS_MARK"
     echo "Зависимости готовы."
 fi

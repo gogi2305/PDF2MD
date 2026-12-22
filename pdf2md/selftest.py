@@ -56,6 +56,25 @@ def _check_office(tmp):
     return "ok"
 
 
+def _check_local_rapid(tmp):
+    """Локальный OCR: модель загружается и читает цифры с картинки.
+    Из исходников без установленного RapidOCR — «skipped» (это не ошибка),
+    но build_exe.py требует от собранного .exe именно «ok»."""
+    try:
+        import rapidocr  # noqa: F401
+    except ImportError:
+        return "skipped: rapidocr not installed"
+    from PIL import Image, ImageDraw, ImageFont
+    from .local_ocr import RapidOcrClient
+    img = Image.new("L", (900, 200), 255)
+    ImageDraw.Draw(img).text((40, 50), "PDF2MD 2026 47", font=ImageFont.load_default(size=72), fill=0)
+    p = tmp / "rapid.png"
+    img.save(p)
+    text = RapidOcrClient("ru").parse_image(p)
+    assert "2026" in text, text
+    return "ok"
+
+
 def _check_gui():
     import tkinter as tk
     root = tk.Tk()
@@ -72,12 +91,13 @@ def run(report_path) -> int:
                             ("pdf_text_layer", lambda: _check_pdf_text_layer(tmp)),
                             ("tiff", lambda: _check_tiff(tmp)),
                             ("office_markitdown", lambda: _check_office(tmp)),
+                            ("local_rapid", lambda: _check_local_rapid(tmp)),
                             ("gui_tkinter", _check_gui)):
             try:
                 results[name] = check()
             except Exception:
                 results[name] = "FAIL: " + traceback.format_exc(limit=3)
-    ok = all(v == "ok" for v in results.values())
+    ok = all(v == "ok" or v.startswith("skipped") for v in results.values())
     from . import __version__
     Path(report_path).write_text(json.dumps({"version": __version__, "ok": ok, "checks": results},
                                             ensure_ascii=False, indent=2), encoding="utf-8")

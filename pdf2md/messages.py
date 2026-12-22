@@ -27,6 +27,7 @@ MESSAGES = {
         "manifest_save_failed": "  Не удалось сохранить манифест результатов: {e}",
         "workers_reduced_gemini": "Снижаю потоки с {n} до 2 (бесплатный тир Gemini = 15 RPM)",
         "workers_reduced_mistral": "Снижаю потоки с {n} до 3 (бесплатный тир Mistral)",
+        "workers_reduced_local": "Локальный OCR: 1 поток вместо {n} — распознавание и так занимает все ядра процессора",
         "launch": "Запуск: {files} файлов, {workers} потоков",
         "processing": "Обработка: {src}",
         "pillow_hint": " — Pillow не установлен, перезапустите PDF2MD.bat",
@@ -127,6 +128,12 @@ MESSAGES = {
                            "Сырой ответ: {raw}",
         "unknown_service": "Неизвестный сервис: {svc}",
         "need_pypdf": "Для больших PDF нужен pypdf или PyMuPDF.\nУстановите: pip install pypdf",
+        "local_rapid_missing": "Локальный OCR RapidOCR не установлен. Перезапустите PDF2MD.bat — он поставит его сам, "
+                               "или выполните: pip install -r requirements-local-ocr.txt",
+        "local_win_only": "Windows OCR доступен только в Windows 10/11. Выберите «Локально: RapidOCR».",
+        "local_win_no_lang": "В Windows не установлен язык распознавания «{lang}» (есть: {available}). "
+                             "Добавьте язык в «Параметры → Время и язык → Язык» или выберите RapidOCR.",
+        "local_win_failed": "Windows OCR: ошибка ({details})",
         # --- эмбеддинги и ответы ---
         "embed_network": "Сеть при эмбеддинге: {e}",
         "embed_bad_key": "Неверный API-ключ Google для эмбеддингов ({code})",
@@ -240,6 +247,7 @@ MESSAGES = {
         "manifest_save_failed": "  Could not save the results manifest: {e}",
         "workers_reduced_gemini": "Reducing workers from {n} to 2 (Gemini free tier = 15 RPM)",
         "workers_reduced_mistral": "Reducing workers from {n} to 3 (Mistral free tier)",
+        "workers_reduced_local": "Local OCR: 1 worker instead of {n} — recognition already uses all CPU cores",
         "launch": "Starting: {files} files, {workers} workers",
         "processing": "Processing: {src}",
         "pillow_hint": " — Pillow is not installed, restart PDF2MD.bat",
@@ -340,6 +348,12 @@ MESSAGES = {
                            "Raw response: {raw}",
         "unknown_service": "Unknown service: {svc}",
         "need_pypdf": "Large PDFs require pypdf or PyMuPDF.\nInstall: pip install pypdf",
+        "local_rapid_missing": "Local OCR (RapidOCR) is not installed. Restart PDF2MD.bat — it installs it, "
+                               "or run: pip install -r requirements-local-ocr.txt",
+        "local_win_only": "Windows OCR is only available on Windows 10/11. Choose \"Local: RapidOCR\".",
+        "local_win_no_lang": "Windows has no OCR language \"{lang}\" installed (available: {available}). "
+                             "Add it in Settings → Time & Language → Language, or choose RapidOCR.",
+        "local_win_failed": "Windows OCR failed ({details})",
         # --- embeddings and answers ---
         "embed_network": "Network error while embedding: {e}",
         "embed_bad_key": "Invalid Google API key for embeddings ({code})",

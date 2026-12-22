@@ -7,6 +7,7 @@ import base64
 import threading
 import re
 from .fileutils import image_mime
+from .local_ocr import RapidOcrClient, WindowsOcrClient
 from .messages import tr
 from .pages import page_marker, shift_page_markers
 from .pdf_native import pdf_page_count, split_pdf_to_chunks
@@ -357,6 +358,9 @@ def make_client(service, api_key, language, scan_mode):
     if service == "gemini": return GeminiClient(api_key, language)
     if service == "mistral": return MistralOCRClient(api_key, language)
     if service == "glm": return GlmOcrClient(api_key, language)
+    # Локальные движки: ключ не нужен, документы не покидают компьютер
+    if service == "local_rapid": return RapidOcrClient(language)
+    if service == "local_windows": return WindowsOcrClient(language)
     raise ValueError(tr("unknown_service", svc=service))
 
 
