@@ -16,8 +16,11 @@ as you like. PDF2MD recognizes everything and the report shows where text may ha
 been lost: missing or empty pages, garbage instead of text, disagreement between two
 OCR engines.
 
-Scans can also be recognized **offline** — on your own computer, with no API keys:
-documents never leave the machine.
+Scans can also be recognized **offline** — on your own computer, with no API keys.
+
+> **Confidential documents:** in version 1.5 only *recognition* can be offline. The **Search**
+> tab sends the text of your documents (**Build index**) and your questions to Google Gemini, even
+> when Ollama writes the answer. Do not index documents that must not leave your computer.
 
 ## What it does
 
@@ -176,7 +179,7 @@ up in logs. Mistral deletes uploaded PDFs from its storage after recognition.
 ## What's new in 1.5
 
 - **Offline recognition** — two new services, *Local: RapidOCR* and *Local: Windows OCR*: no
-  internet, no API key, documents never leave the computer (see
+  internet, no API key, scans are recognized on your computer (see
   [Offline recognition](#offline-recognition-no-internet-no-api-key)). They can also serve as the
   free second engine for the cross-check.
 - **Tests:** 71.
